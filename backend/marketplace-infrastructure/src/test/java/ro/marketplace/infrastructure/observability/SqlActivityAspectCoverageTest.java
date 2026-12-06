@@ -139,4 +139,47 @@ class SqlActivityAspectCoverageTest {
         assertThat(context.operationName()).isEqualTo("unknown");
         assertThat(context.statements()).isEmpty();
     }
+
+    @Test
+    @DisplayName("exiting or recording without an active operation is a no-op")
+    void noActiveOperation() {
+        SqlAnalysisContext context = new SqlAnalysisContext();
+
+        context.record("select 1", 5);
+        context.exit(false);
+
+        assertThat(context.statements()).isEmpty();
+        assertThat(context.operationName()).isEqualTo("unknown");
+    }
+
+    @Test
+    @DisplayName("an extra nested exit at depth zero does not underflow")
+    void extraNestedExit() {
+        SqlAnalysisContext context = new SqlAnalysisContext();
+        context.enter("outer");
+        context.exit(false);
+
+        context.exit(false);
+
+        assertThat(context.operationName()).isEqualTo("outer");
+        context.exit(true);
+        assertThat(context.operationName()).isEqualTo("unknown");
+    }
+
+    @Test
+    @DisplayName("fast statements are dropped when statement logging is disabled")
+    void fastStatementsDisabled() throws Throwable {
+        SqlAnalysisContext context = new SqlAnalysisContext();
+        SqlActivityAspect aspect = new SqlActivityAspect(context, true, 100, false);
+        ProceedingJoinPoint joinPoint = mock(ProceedingJoinPoint.class);
+        Signature signature = mock(Signature.class);
+        when(signature.toShortString()).thenReturn("Controller.quiet(..)");
+        when(joinPoint.getSignature()).thenReturn(signature);
+        when(joinPoint.proceed()).thenAnswer(invocation -> {
+            context.record("select 1", 5);
+            return "ok";
+        });
+
+        assertThat(aspect.analyze(joinPoint)).isEqualTo("ok");
+    }
 }

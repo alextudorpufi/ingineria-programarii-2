@@ -166,4 +166,15 @@ class LeadRepositoryAdapterCoverageTest {
         assertThatThrownBy(() -> adapter.markAssignedIfFull(null))
                 .isInstanceOf(NullPointerException.class);
     }
+
+    @Test
+    @DisplayName("a reservation that changes no row reports false")
+    void reservationWithoutRowChange() {
+        UUID leadId = UUID.randomUUID();
+        when(currentActorProvider.currentActor()).thenReturn(Optional.of("admin@example.com"));
+        when(leadRepository.reserveSlot(leadId, "validat", "in_asteptare",
+                "admin@example.com", NOW)).thenReturn(0);
+
+        assertThat(adapter.reserveSlot(leadId)).isFalse();
+    }
 }

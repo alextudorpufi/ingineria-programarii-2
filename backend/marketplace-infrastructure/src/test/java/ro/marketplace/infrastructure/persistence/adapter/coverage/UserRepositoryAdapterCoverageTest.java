@@ -231,4 +231,18 @@ class UserRepositoryAdapterCoverageTest {
         assertThatThrownBy(() -> adapter.verifyPro(null))
                 .isInstanceOf(NullPointerException.class);
     }
+
+    @Test
+    @DisplayName("login and verification updates report false when no row changes")
+    void lifecycleWithoutRowChange() {
+        UUID id = UUID.randomUUID();
+        when(currentActorProvider.currentActor()).thenReturn(Optional.empty());
+        when(repository.registerFailedLogin(id, 5, NOW, "system", NOW)).thenReturn(0);
+        when(repository.resetLoginState(id, "system", NOW)).thenReturn(0);
+        when(repository.verifyPro(id, "pro", "system", NOW)).thenReturn(0);
+
+        assertThat(adapter.registerFailedLogin(id, 5, NOW)).isFalse();
+        assertThat(adapter.resetLoginState(id)).isFalse();
+        assertThat(adapter.verifyPro(id)).isFalse();
+    }
 }

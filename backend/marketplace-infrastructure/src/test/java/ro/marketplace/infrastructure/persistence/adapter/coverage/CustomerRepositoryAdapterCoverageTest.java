@@ -74,4 +74,21 @@ class CustomerRepositoryAdapterCoverageTest {
         assertThatThrownBy(() -> adapter.deleteById(null))
                 .isInstanceOf(NullPointerException.class);
     }
+
+    @Test
+    @DisplayName("a customer without an id or a version is inserted rather than looked up")
+    void insertsWhenIdentityOrVersionMissing() {
+        UUID id = UUID.randomUUID();
+        when(repository.save(org.mockito.ArgumentMatchers.any(CustomerEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        Customer withoutVersion = adapter.save(Customer.builder()
+                .id(id).name("Name").email("e@example.com").version(null).build());
+        Customer withoutId = adapter.save(Customer.builder()
+                .name("Name").email("e@example.com").version(1L).build());
+
+        assertThat(withoutVersion.getId()).isEqualTo(id);
+        assertThat(withoutId.getId()).isNull();
+        verify(repository, org.mockito.Mockito.never()).findById(id);
+    }
 }

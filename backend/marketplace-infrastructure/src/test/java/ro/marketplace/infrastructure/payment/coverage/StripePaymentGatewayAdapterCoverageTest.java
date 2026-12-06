@@ -101,6 +101,24 @@ class StripePaymentGatewayAdapterCoverageTest {
     }
 
     @Test
+    @DisplayName("a session without any URL fails explicitly")
+    void checkoutWithNullUrl() throws Exception {
+        StripePaymentGatewayAdapter gateway = new StripePaymentGatewayAdapter("sk_test_key", "whsec");
+        Session session = mock(Session.class);
+        when(session.getUrl()).thenReturn(null);
+
+        try (MockedStatic<Session> mocked = mockStatic(Session.class)) {
+            mocked.when(() -> Session.create(any(SessionCreateParams.class), any(RequestOptions.class)))
+                    .thenReturn(session);
+
+            assertThatThrownBy(() -> gateway.createCheckoutSession(
+                    purchase(UUID.randomUUID()), BUNDLE, "s", "c"))
+                    .isInstanceOf(StripeProviderException.class)
+                    .hasMessageContaining("Checkout URL");
+        }
+    }
+
+    @Test
     @DisplayName("a Stripe failure is wrapped as a provider failure")
     void checkoutStripeException() throws Exception {
         StripePaymentGatewayAdapter gateway = new StripePaymentGatewayAdapter("sk_test_key", "whsec");
