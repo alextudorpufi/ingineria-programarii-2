@@ -37,4 +37,11 @@ class CreditsTest {
         assertThat(Credits.of(10).isAtLeast(Credits.of(10))).isTrue();
         assertThat(Credits.of(10).isAtLeast(Credits.of(11))).isFalse();
     }
+
+    @Test
+    @DisplayName("a balance exposes its raw value")
+    void asInt() {
+        assertThat(Credits.of(10).asInt()).isEqualTo(10);
+        assertThat(Credits.ZERO.asInt()).isZero();
+    }
 }
