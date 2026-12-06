@@ -118,6 +118,22 @@ class RateLimitFilterCoverageTest {
         verify(chain).doFilter(request, response);
     }
 
+    @Test
+    @DisplayName("a null servlet path falls back to the request URI")
+    void nullServletPath() throws Exception {
+        RateLimitFilter filter = filter(true, new InMemoryRateLimiter());
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("127.0.0.1");
+        request.setServletPath(null);
+        request.setRequestURI("/api/leads");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = mock(FilterChain.class);
+
+        filter.doFilter(request, response, chain);
+
+        verify(chain).doFilter(request, response);
+    }
+
     private static MockHttpServletRequest request(String servletPath) {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr("127.0.0.1");

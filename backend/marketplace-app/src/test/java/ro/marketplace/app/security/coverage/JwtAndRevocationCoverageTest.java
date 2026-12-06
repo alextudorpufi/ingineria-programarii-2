@@ -24,7 +24,13 @@ class JwtAndRevocationCoverageTest {
     void invalidSecrets() {
         assertThatThrownBy(() -> new JwtTokenProvider("short", "iss", "aud", 1))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new JwtTokenProvider(null, "iss", "aud", 1))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new JwtTokenProvider("changeme-but-long-enough-secret-key-32b", "iss", "aud", 1))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("placeholder");
+        assertThatThrownBy(() -> new JwtTokenProvider(
+                "dev-only-marketplace-jwt-secret-change-me-32b", "iss", "aud", 1))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("placeholder");
     }

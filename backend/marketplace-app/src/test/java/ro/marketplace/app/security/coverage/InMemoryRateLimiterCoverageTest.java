@@ -26,6 +26,8 @@ class InMemoryRateLimiterCoverageTest {
                 .hasMessageContaining("period");
         assertThatThrownBy(() -> new InMemoryRateLimiter.Rule(1, Duration.ZERO))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new InMemoryRateLimiter.Rule(1, Duration.ofSeconds(-1)))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

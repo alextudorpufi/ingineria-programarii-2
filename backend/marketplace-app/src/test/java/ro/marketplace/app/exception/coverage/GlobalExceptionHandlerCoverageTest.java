@@ -133,6 +133,10 @@ class GlobalExceptionHandlerCoverageTest {
         ProblemDetail blank = handler.handleBadCredentials(
                 new org.springframework.security.authentication.BadCredentialsException("  "));
         assertThat(blank.getDetail()).contains("valid bearer token");
+
+        ProblemDetail missing = handler.handleBadCredentials(
+                new org.springframework.security.authentication.BadCredentialsException((String) null));
+        assertThat(missing.getDetail()).contains("valid bearer token");
     }
 
     @Test

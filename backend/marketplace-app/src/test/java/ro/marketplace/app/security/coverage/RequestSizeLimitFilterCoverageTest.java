@@ -133,6 +133,19 @@ class RequestSizeLimitFilterCoverageTest {
         assertThat(stream.isFinished()).isTrue();
     }
 
+    @Test
+    @DisplayName("the end of the stream is reported without counting")
+    void endOfStream() throws Exception {
+        RequestSizeLimitFilter filter = new RequestSizeLimitFilter(10, new ObjectMapper());
+        HttpServletRequest request = requestWithBody("a");
+        AtomicReference<HttpServletRequest> wrapped = new AtomicReference<>();
+        filter.doFilter(request, new MockHttpServletResponse(), chainCapturing(wrapped));
+
+        ServletInputStream stream = wrapped.get().getInputStream();
+        assertThat(stream.read()).isEqualTo('a');
+        assertThat(stream.read()).isEqualTo(-1);
+    }
+
     private static HttpServletRequest requestWithBody(String body) throws IOException {
         HttpServletRequest request = mock(HttpServletRequest.class);
         when(request.getContentLengthLong()).thenReturn(0L);

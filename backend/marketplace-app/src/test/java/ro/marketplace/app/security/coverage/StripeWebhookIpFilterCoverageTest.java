@@ -90,5 +90,11 @@ class StripeWebhookIpFilterCoverageTest {
         MockHttpServletResponse unresolvableResponse = new MockHttpServletResponse();
         filter.doFilter(unresolvable, unresolvableResponse, mock(FilterChain.class));
         assertThat(unresolvableResponse.getStatus()).isEqualTo(403);
+
+        MockHttpServletRequest noAddress = new MockHttpServletRequest();
+        noAddress.setRemoteAddr(null);
+        MockHttpServletResponse noAddressResponse = new MockHttpServletResponse();
+        filter.doFilter(noAddress, noAddressResponse, mock(FilterChain.class));
+        assertThat(noAddressResponse.getStatus()).isEqualTo(403);
     }
 }

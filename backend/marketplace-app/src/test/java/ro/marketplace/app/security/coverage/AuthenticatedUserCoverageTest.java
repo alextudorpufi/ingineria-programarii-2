@@ -65,4 +65,32 @@ class AuthenticatedUserCoverageTest {
         assertThat(user.isAdmin()).isTrue();
         assertThat(user.isProfessional()).isTrue();
     }
+
+    @Test
+    @DisplayName("a null role set becomes empty")
+    void nullRolesBecomeEmpty() {
+        AuthenticatedUser user = new AuthenticatedUser(UUID.randomUUID(), "pro@example.com", "Pro", null);
+
+        assertThat(user.roles()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a blank name claim falls back to the email")
+    void blankNameFallsBackToEmail() {
+        Jwt jwt = Jwt.withTokenValue("token").header("alg", "none")
+                .subject(UUID.randomUUID().toString()).issuedAt(Instant.now())
+                .claim("name", "  ").claim("email", "pro@example.com").build();
+
+        assertThat(AuthenticatedUser.from(jwt).displayName()).isEqualTo("pro@example.com");
+    }
+
+    @Test
+    @DisplayName("a blank single role claim is ignored")
+    void blankSingleRoleIgnored() {
+        Jwt jwt = Jwt.withTokenValue("token").header("alg", "none")
+                .subject(UUID.randomUUID().toString()).issuedAt(Instant.now())
+                .claim("role", "  ").build();
+
+        assertThat(AuthenticatedUser.from(jwt).roles()).isEmpty();
+    }
 }
