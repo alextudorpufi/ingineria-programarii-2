@@ -226,7 +226,7 @@ public abstract class AbstractE2ETest {
         return createLead(client, "instalatii");
     }
 
-    protected JsonNode createLead(Account client, String categoryId) {
+    protected Map<String, Object> leadPayload(String categoryId) {
         Map<String, Object> request = new LinkedHashMap<>();
         request.put("title", "E2E lead " + UUID.randomUUID());
         request.put("categoryId", categoryId);
@@ -243,6 +243,11 @@ public abstract class AbstractE2ETest {
         request.put("workMode", "REMOTE");
         request.put("requiredCapabilities", List.of("electrical"));
         request.put("preferredCapabilities", List.of("HVAC"));
+        return request;
+    }
+
+    protected JsonNode createLead(Account client, String categoryId) {
+        Map<String, Object> request = leadPayload(categoryId);
 
         ApiResponse response = post("/api/leads", client.token(), request);
         assertThat(response.status())

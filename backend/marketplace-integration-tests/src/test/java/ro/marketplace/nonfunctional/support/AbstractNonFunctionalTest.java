@@ -1,0 +1,102 @@
+package ro.marketplace.nonfunctional.support;
+
+import ro.marketplace.e2e.support.AbstractE2ETest;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.IntFunction;
+
+/**
+ * Base class for the non-functional suite.
+ *
+ * <p>The non-functional tests reuse the end-to-end harness (real Spring
+ * application, real PostgreSQL, real HTTP) but assert quality attributes
+ * instead of functional contracts: throughput, latency budgets, concurrency
+ * safety, recovery after failures, and bounded resource usage.</p>
+ */
+public abstract class AbstractNonFunctionalTest extends AbstractE2ETest {
+
+    private static final long REQUEST_TIMEOUT_SECONDS = 120;
+
+    /**
+     * A single observation: the HTTP response plus how long the caller waited
+     * for it. The elapsed time is measured on the client side, so it includes
+     * Tomcat, the filters, the application, and the database round trips.
+     */
+    protected record Sample(ApiResponse response, long elapsedMillis) {
+    }
+
+    /**
+     * Fires {@code requests} calls through virtual threads, allowing at most
+     * {@code parallelism} calls in flight at once, and releases them together
+     * so the burst really is concurrent.
+     */
+    protected List<Sample> runConcurrently(int requests, int parallelism,
+                                           IntFunction<ApiResponse> action) {
+        if (requests <= 0) {
+            throw new IllegalArgumentException("requests must be positive");
+        }
+        if (parallelism <= 0) {
+            throw new IllegalArgumentException("parallelism must be positive");
+        }
+
+        Semaphore inFlight = new Semaphore(parallelism);
+        CountDownLatch start = new CountDownLatch(1);
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Future<Sample>> futures = new ArrayList<>(requests);
+            for (int i = 0; i < requests; i++) {
+                int index = i;
+                futures.add(executor.submit(() -> {
+                    inFlight.acquire();
+                    try {
+                        start.await();
+                        long began = System.nanoTime();
+                        ApiResponse response = action.apply(index);
+                        long elapsed = Duration.ofNanos(System.nanoTime() - began).toMillis();
+                        return new Sample(response, elapsed);
+                    } finally {
+                        inFlight.release();
+                    }
+                }));
+            }
+            start.countDown();
+
+            List<Sample> samples = new ArrayList<>(requests);
+            for (Future<Sample> future : futures) {
+                samples.add(future.get(REQUEST_TIMEOUT_SECONDS, TimeUnit.SECONDS));
+            }
+            return samples;
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while running concurrent requests", ex);
+        } catch (ExecutionException | TimeoutException ex) {
+            throw new IllegalStateException("A concurrent request failed", ex);
+        }
+    }
+
+    /** Nearest-rank percentile of the client-side latencies in milliseconds. */
+    protected static long percentile(List<Sample> samples, double percentile) {
+        if (samples.isEmpty()) {
+            throw new IllegalArgumentException("samples must not be empty");
+        }
+        if (percentile <= 0 || percentile > 1) {
+            throw new IllegalArgumentException("percentile must be in (0, 1]");
+        }
+        long[] values = samples.stream().mapToLong(Sample::elapsedMillis).sorted().toArray();
+        int index = (int) Math.ceil(percentile * values.length) - 1;
+        return values[Math.max(0, Math.min(index, values.length - 1))];
+    }
+
+    protected static long maxMillis(List<Sample> samples) {
+        return samples.stream().mapToLong(Sample::elapsedMillis).max().orElse(0);
+    }
+}
