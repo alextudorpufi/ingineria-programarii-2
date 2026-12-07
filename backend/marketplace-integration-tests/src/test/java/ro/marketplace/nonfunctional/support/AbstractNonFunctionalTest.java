@@ -2,6 +2,7 @@ package ro.marketplace.nonfunctional.support;
 
 import org.junit.jupiter.api.extension.ExtendWith;
 import ro.marketplace.e2e.support.AbstractE2ETest;
+import tools.jackson.databind.JsonNode;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -86,6 +87,76 @@ public abstract class AbstractNonFunctionalTest extends AbstractE2ETest {
         } catch (ExecutionException | TimeoutException ex) {
             throw new IllegalStateException("A concurrent request failed", ex);
         }
+    }
+
+    /**
+     * Runs {@code count} tasks on virtual threads with bounded parallelism and
+     * returns their results in index order. Used to build large user
+     * populations through the real HTTP API.
+     */
+    protected <T> List<T> mapConcurrently(int count, int parallelism, IntFunction<T> task) {
+        Semaphore inFlight = new Semaphore(parallelism);
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Future<T>> futures = new ArrayList<>(count);
+            for (int i = 0; i < count; i++) {
+                int index = i;
+                futures.add(executor.submit(() -> {
+                    inFlight.acquire();
+                    try {
+                        return task.apply(index);
+                    } finally {
+                        inFlight.release();
+                    }
+                }));
+            }
+            List<T> results = new ArrayList<>(count);
+            for (Future<T> future : futures) {
+                results.add(future.get(REQUEST_TIMEOUT_SECONDS * 4, TimeUnit.SECONDS));
+            }
+            return results;
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while building the population", ex);
+        } catch (ExecutionException | TimeoutException ex) {
+            throw new IllegalStateException("A population task failed", ex);
+        }
+    }
+
+    /** Registers {@code count} accounts of the given role concurrently. */
+    protected List<Account> registerMany(String role, int count, int parallelism) {
+        return mapConcurrently(count, parallelism, i -> register(role));
+    }
+
+    /** Registers and admin-verifies {@code count} professionals with starting credits. */
+    protected List<Account> verifiedProfessionals(int count, int credits, int parallelism) {
+        String admin = adminToken();
+        return mapConcurrently(count, parallelism, i -> {
+            Account pro = registerPro();
+            ApiResponse response = post("/api/admin/verify/" + pro.id(), admin,
+                    java.util.Map.of("credits", credits));
+            if (response.status() != 200) {
+                throw new IllegalStateException("verification failed: " + response.raw());
+            }
+            return pro;
+        });
+    }
+
+    protected static long countStatus(List<Sample> samples, int status) {
+        return samples.stream().filter(s -> s.response().status() == status).count();
+    }
+
+    protected static long countServerErrors(List<Sample> samples) {
+        return samples.stream().filter(s -> s.response().status() >= 500).count();
+    }
+
+    protected static long countType(JsonNode array, String type) {
+        long count = 0;
+        for (JsonNode node : array) {
+            if (type.equals(node.path("type").asText())) {
+                count++;
+            }
+        }
+        return count;
     }
 
     /** Nearest-rank percentile of the client-side latencies in milliseconds. */
