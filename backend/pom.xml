@@ -20,7 +20,7 @@
 		<module>marketplace-application</module>
 		<module>marketplace-infrastructure</module>
 		<module>marketplace-app</module>
-		<module>marketplace-e2e</module>
+		<module>marketplace-integration-tests</module>
 	</modules>
 
 	<properties>

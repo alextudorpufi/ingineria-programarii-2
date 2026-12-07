@@ -9,8 +9,8 @@
 		<relativePath>../pom.xml</relativePath>
 	</parent>
 
-	<artifactId>marketplace-e2e</artifactId>
-	<name>marketplace-e2e</name>
+	<artifactId>marketplace-integration-tests</artifactId>
+	<name>marketplace-integration-tests</name>
 	<description>End-to-end HTTP tests: boots the real application against PostgreSQL and drives it through its public API</description>
 
 	<!-- This module contains no production code, so there is nothing to measure. -->
