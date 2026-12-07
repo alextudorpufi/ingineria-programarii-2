@@ -1,0 +1,40 @@
+area,test_class,test_method,scenario,metric,value,unit,budget,status,details
+load,ReadLoadNonFunctionalTest,healthEndpointBurst,health burst,p99_latency,40,ms,5000,PASS,client-side latency
+load,ReadLoadNonFunctionalTest,healthEndpointBurst,health burst,requests,200,requests,,PASS,20 concurrent clients
+load,ReadLoadNonFunctionalTest,healthEndpointBurst,health burst,wall_time,62,ms,,PASS,total burst duration
+load,ReadLoadNonFunctionalTest,sustainedReadLoad,lead feed read,max_latency,69,ms,15000,PASS,client-side latency
+load,ReadLoadNonFunctionalTest,sustainedReadLoad,lead feed read,p95_latency,44,ms,5000,PASS,client-side latency
+load,ReadLoadNonFunctionalTest,sustainedReadLoad,lead feed read,requests,240,requests,,PASS,16 concurrent clients
+stress,ConcurrentClaimStressTest,concurrentClaimsAreExactlyOnce,concurrent lead claim,accepted_claims,4,claims,4,PASS,exactly the available slots
+stress,ConcurrentClaimStressTest,concurrentClaimsAreExactlyOnce,concurrent lead claim,contenders,16,clients,,PASS,all released at the same instant
+stress,ConcurrentClaimStressTest,concurrentClaimsAreExactlyOnce,concurrent lead claim,ledger_purchase_rows,4,rows,4,PASS,append-only wallet ledger
+stress,ConcurrentClaimStressTest,concurrentClaimsAreExactlyOnce,concurrent lead claim,rejected_claims,12,claims,12,PASS,conflict responses
+stress,ConcurrentClaimStressTest,concurrentClaimsAreExactlyOnce,concurrent lead claim,winner_debits,4,debits,4,PASS,one debit per winning claim
+recovery,FailureRecoveryNonFunctionalTest,failedClaimsRollBackAndServiceRecovers,insufficient-credit claim burst,balance_after_rollback,10,credits,10,PASS,no partial debit
+recovery,FailureRecoveryNonFunctionalTest,failedClaimsRollBackAndServiceRecovers,insufficient-credit claim burst,ledger_purchase_rows,0,rows,0,PASS,no partial ledger entry
+recovery,FailureRecoveryNonFunctionalTest,failedClaimsRollBackAndServiceRecovers,insufficient-credit claim burst,recovered_claim_status,201,http,201,PASS,top-up then retry
+recovery,FailureRecoveryNonFunctionalTest,failedClaimsRollBackAndServiceRecovers,insufficient-credit claim burst,rejected_claims,8,claims,8,PASS,all rolled back
+recovery,FailureRecoveryNonFunctionalTest,invalidRequestBurstDoesNotBreakTheService,post-burst health,health_status,200,http,200,PASS,service still serving
+recovery,FailureRecoveryNonFunctionalTest,invalidRequestBurstDoesNotBreakTheService,invalid-input burst,requests,40,requests,40,PASS,12 concurrent clients
+recovery,FailureRecoveryNonFunctionalTest,invalidRequestBurstDoesNotBreakTheService,invalid-input burst,server_errors,0,responses,0,PASS,no 5xx
+scalability,PaginationScalabilityTest,concurrentWritesScale,concurrent lead creation,persisted,20,rows,20,PASS,visible after the burst
+scalability,PaginationScalabilityTest,concurrentWritesScale,concurrent lead creation,writes,20,requests,20,PASS,10 concurrent clients
+scalability,PaginationScalabilityTest,largeReadLatency,large category read,latency,9,ms,3000,PASS,full-size page
+scalability,PaginationScalabilityTest,largeReadLatency,large category read,rows_returned,30,rows,30,PASS,size=100
+scalability,PaginationScalabilityTest,pagesStayBoundedAndStable,paged category read,dataset_size,30,rows,30,PASS,created over HTTP
+scalability,PaginationScalabilityTest,pagesStayBoundedAndStable,paged category read,duplicate_rows,0,rows,0,PASS,across two full passes
+scalability,PaginationScalabilityTest,pagesStayBoundedAndStable,paged category read,oversized_page_clamp,100,rows,100,PASS,requested size=1000
+scalability,PaginationScalabilityTest,pagesStayBoundedAndStable,paged category read,page_size,10,rows,10,PASS,3 pages
+scalability,PaginationScalabilityTest,pagesStayBoundedAndStable,paged category read,total_elements,30,rows,30,PASS,reported total
+security,LoginRateLimitNonFunctionalTest,repeatedFailedLoginsAreThrottled,login brute force,failed_login_status,401,http,401,PASS,before the budget is spent
+security,LoginRateLimitNonFunctionalTest,repeatedFailedLoginsAreThrottled,login brute force,login_budget,2,attempts,2,PASS,per-IP capacity
+security,LoginRateLimitNonFunctionalTest,repeatedFailedLoginsAreThrottled,login brute force,retry_after_present,true,boolean,true,PASS,1800 seconds
+security,LoginRateLimitNonFunctionalTest,repeatedFailedLoginsAreThrottled,login brute force,throttled_status,429,http,429,PASS,after the budget is spent
+security,SecurityHardeningNonFunctionalTest,forgedTokensAreRejected,forged JWT,tampered_signature_status,401,http,401,PASS,modified signature
+security,SecurityHardeningNonFunctionalTest,forgedTokensAreRejected,forged JWT,unsigned_token_status,401,http,401,PASS,alg=none
+security,SecurityHardeningNonFunctionalTest,hostileQueryInputIsInert,SQL injection input,injected_category_matches,0,rows,0,PASS,treated as data
+security,SecurityHardeningNonFunctionalTest,hostileQueryInputIsInert,SQL injection input,injected_status_response,400,http,400,PASS,"rejected, not 5xx"
+security,SecurityHardeningNonFunctionalTest,oversizedPayloadIsRejected,oversized payload,payload_bytes,2197152,bytes,> 2097152,PASS,declared Content-Length
+security,SecurityHardeningNonFunctionalTest,oversizedPayloadIsRejected,oversized payload,response_status,413,http,413,PASS,payload-too-large problem
+security,SecurityHardeningNonFunctionalTest,storedMarkupStaysJson,stored markup,content_type,application/json,header,application/json,PASS,never reflected as HTML
+security,SecurityHardeningNonFunctionalTest,storedMarkupStaysJson,stored markup,payload_round_trip,true,boolean,true,PASS,stored verbatim

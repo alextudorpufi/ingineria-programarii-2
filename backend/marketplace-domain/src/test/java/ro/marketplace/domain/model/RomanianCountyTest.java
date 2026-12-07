@@ -21,5 +21,13 @@ class RomanianCountyTest {
     void knownIds() {
         assertThat(RomanianCounty.isKnownId("RO-CJ")).isTrue();
         assertThat(RomanianCounty.isKnownId("CJ")).isFalse();
+        assertThat(RomanianCounty.isKnownId(null)).isFalse();
+    }
+
+    @Test
+    @DisplayName("counties expose their display name")
+    void displayName() {
+        assertThat(RomanianCounty.CJ.displayName()).isEqualTo("Cluj");
+        assertThat(RomanianCounty.B.displayName()).isEqualTo("București");
     }
 }

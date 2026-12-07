@@ -6,6 +6,7 @@
 		<groupId>ro.marketplace</groupId>
 		<artifactId>backend</artifactId>
 		<version>0.0.1-SNAPSHOT</version>
+		<relativePath>../pom.xml</relativePath>
 	</parent>
 
 	<artifactId>marketplace-app</artifactId>
@@ -126,6 +127,17 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<!--
+						Keep the plain jar as the module's main artifact so other
+						reactor modules (notably marketplace-integration-tests) can
+						compile against its classes. Repackaging in place replaces
+						the artifact with a fat jar whose classes live under
+						BOOT-INF/ and are therefore invisible on a compile classpath.
+						The runnable archive is published as *-exec.jar.
+					-->
+					<classifier>exec</classifier>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>

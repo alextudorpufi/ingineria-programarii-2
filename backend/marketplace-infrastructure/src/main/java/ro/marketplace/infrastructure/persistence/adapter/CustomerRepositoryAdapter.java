@@ -49,6 +49,10 @@ public class CustomerRepositoryAdapter implements CustomerRepository {
                             "Customer not found with id: " + customer.getId()));
         }
         CustomerEntity saved = springDataRepository.save(entity);
+        // Flush before mapping so the response carries the version Hibernate
+        // assigned at commit; otherwise clients would receive a stale version
+        // and every subsequent optimistic-locking update would fail.
+        springDataRepository.flush();
         return EntityMapper.toDomain(saved);
     }
 
