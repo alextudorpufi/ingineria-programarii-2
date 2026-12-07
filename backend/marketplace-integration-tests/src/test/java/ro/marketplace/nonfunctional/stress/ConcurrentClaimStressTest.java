@@ -75,6 +75,18 @@ class ConcurrentClaimStressTest extends AbstractNonFunctionalTest {
                 .as("the append-only ledger has one purchase row per successful claim")
                 .isEqualTo(LEAD_CAPACITY);
         assertThat(balances).allSatisfy(balance -> assertThat(balance).isNotNegative());
+
+        record("stress", "concurrent lead claim", "contenders", PROFESSIONALS, "clients", "", true,
+                "all released at the same instant");
+        record("stress", "concurrent lead claim", "accepted_claims", accepted, "claims", LEAD_CAPACITY,
+                accepted == LEAD_CAPACITY, "exactly the available slots");
+        record("stress", "concurrent lead claim", "rejected_claims", rejected, "claims",
+                PROFESSIONALS - LEAD_CAPACITY, rejected == PROFESSIONALS - LEAD_CAPACITY,
+                "conflict responses");
+        record("stress", "concurrent lead claim", "ledger_purchase_rows", purchaseRows, "rows",
+                LEAD_CAPACITY, purchaseRows == LEAD_CAPACITY, "append-only wallet ledger");
+        record("stress", "concurrent lead claim", "winner_debits", winners, "debits",
+                LEAD_CAPACITY, winners == LEAD_CAPACITY, "one debit per winning claim");
     }
 
     private Account verifiedPro(int credits) {

@@ -1,5 +1,6 @@
 package ro.marketplace.nonfunctional.support;
 
+import org.junit.jupiter.api.extension.ExtendWith;
 import ro.marketplace.e2e.support.AbstractE2ETest;
 
 import java.time.Duration;
@@ -22,7 +23,11 @@ import java.util.function.IntFunction;
  * application, real PostgreSQL, real HTTP) but assert quality attributes
  * instead of functional contracts: throughput, latency budgets, concurrency
  * safety, recovery after failures, and bounded resource usage.</p>
+ *
+ * <p>Measurements recorded through {@link #record} are written automatically to
+ * {@code target/nonfunctional-reports} by {@link NonFunctionalReportExtension}.</p>
  */
+@ExtendWith(NonFunctionalReportExtension.class)
 public abstract class AbstractNonFunctionalTest extends AbstractE2ETest {
 
     private static final long REQUEST_TIMEOUT_SECONDS = 120;
@@ -98,5 +103,19 @@ public abstract class AbstractNonFunctionalTest extends AbstractE2ETest {
 
     protected static long maxMillis(List<Sample> samples) {
         return samples.stream().mapToLong(Sample::elapsedMillis).max().orElse(0);
+    }
+
+    /**
+     * Records one observed quality attribute in the automatic CSV/Markdown
+     * report. Call it after the corresponding assertion so a PASS row means the
+     * measured value really satisfied its budget.
+     */
+    protected static void record(String area, String scenario, String metric, Object value,
+                                 String unit, Object budget, boolean passed, String details) {
+        NonFunctionalReport.record(area, scenario, metric, value, unit, budget, passed, details);
+    }
+
+    protected static String status(boolean passed) {
+        return passed ? "PASS" : "FAIL";
     }
 }

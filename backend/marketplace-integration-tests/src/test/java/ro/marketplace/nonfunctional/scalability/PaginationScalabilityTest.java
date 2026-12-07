@@ -6,6 +6,7 @@ import ro.marketplace.nonfunctional.support.AbstractNonFunctionalTest;
 import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -52,6 +53,20 @@ class PaginationScalabilityTest extends AbstractNonFunctionalTest {
         assertThat(firstPage.body().path("totalElements").asLong()).isEqualTo(DATASET_SIZE);
         assertThat(firstPage.body().path("totalPages").asInt())
                 .isEqualTo((int) Math.ceil((double) DATASET_SIZE / PAGE_SIZE));
+
+        long duplicates = firstPass.size() - new HashSet<>(firstPass).size();
+        record("scalability", "paged category read", "dataset_size", DATASET_SIZE, "rows", DATASET_SIZE,
+                true, "created over HTTP");
+        record("scalability", "paged category read", "page_size", PAGE_SIZE, "rows", PAGE_SIZE,
+                true, "3 pages");
+        record("scalability", "paged category read", "duplicate_rows", duplicates, "rows", 0,
+                duplicates == 0, "across two full passes");
+        record("scalability", "paged category read", "oversized_page_clamp",
+                oversized.body().path("size").asInt(), "rows", 100,
+                oversized.body().path("size").asInt() == 100, "requested size=1000");
+        record("scalability", "paged category read", "total_elements",
+                firstPage.body().path("totalElements").asLong(), "rows", DATASET_SIZE,
+                firstPage.body().path("totalElements").asLong() == DATASET_SIZE, "reported total");
     }
 
     @Test
@@ -72,6 +87,11 @@ class PaginationScalabilityTest extends AbstractNonFunctionalTest {
                 .as("reading %d rows took %d ms (budget %d ms)",
                         DATASET_SIZE, elapsed, LARGE_READ_BUDGET_MS)
                 .isLessThanOrEqualTo(LARGE_READ_BUDGET_MS);
+
+        record("scalability", "large category read", "rows_returned",
+                response.body().path("content").size(), "rows", DATASET_SIZE, true, "size=100");
+        record("scalability", "large category read", "latency", elapsed, "ms", LARGE_READ_BUDGET_MS,
+                elapsed <= LARGE_READ_BUDGET_MS, "full-size page");
     }
 
     @Test
@@ -93,6 +113,12 @@ class PaginationScalabilityTest extends AbstractNonFunctionalTest {
                 .as("all concurrent inserts are visible")
                 .isGreaterThanOrEqualTo(writes);
         assertThat(list.body().path("content").size()).isLessThanOrEqualTo(100);
+
+        record("scalability", "concurrent lead creation", "writes", writes, "requests", writes,
+                true, "10 concurrent clients");
+        record("scalability", "concurrent lead creation", "persisted",
+                list.body().path("totalElements").asLong(), "rows", writes,
+                list.body().path("totalElements").asLong() >= writes, "visible after the burst");
     }
 
     private List<String> readAllPages() {

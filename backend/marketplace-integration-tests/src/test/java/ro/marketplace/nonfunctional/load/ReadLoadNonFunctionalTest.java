@@ -54,17 +54,34 @@ class ReadLoadNonFunctionalTest extends AbstractNonFunctionalTest {
         assertThat(worst)
                 .as("worst latency under load (budget %d ms)", MAX_BUDGET_MS)
                 .isLessThanOrEqualTo(MAX_BUDGET_MS);
+
+        record("load", "lead feed read", "requests", REQUESTS, "requests", "", true,
+                CONCURRENCY + " concurrent clients");
+        record("load", "lead feed read", "p95_latency", p95, "ms", P95_BUDGET_MS,
+                p95 <= P95_BUDGET_MS, "client-side latency");
+        record("load", "lead feed read", "max_latency", worst, "ms", MAX_BUDGET_MS,
+                worst <= MAX_BUDGET_MS, "client-side latency");
     }
 
     @Test
     @DisplayName("a burst against the health endpoint does not degrade or fail")
     void healthEndpointBurst() {
+        long began = System.nanoTime();
         List<Sample> samples = runConcurrently(200, 20, i -> get("/api/health"));
+        long wallMillis = (System.nanoTime() - began) / 1_000_000;
 
         assertThat(samples).allSatisfy(sample ->
                 assertThat(sample.response().status()).isEqualTo(200));
-        assertThat(percentile(samples, 0.99))
+        long p99 = percentile(samples, 0.99);
+        assertThat(p99)
                 .as("p99 health latency")
                 .isLessThanOrEqualTo(P95_BUDGET_MS);
+
+        record("load", "health burst", "requests", samples.size(), "requests", "", true,
+                "20 concurrent clients");
+        record("load", "health burst", "p99_latency", p99, "ms", P95_BUDGET_MS,
+                p99 <= P95_BUDGET_MS, "client-side latency");
+        record("load", "health burst", "wall_time", wallMillis, "ms", "", true,
+                "total burst duration");
     }
 }

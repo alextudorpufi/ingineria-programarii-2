@@ -34,8 +34,10 @@ class LoginRateLimitNonFunctionalTest extends AbstractNonFunctionalTest {
                 "email", client.email(),
                 "password", "definitely-not-the-password");
 
-        assertThat(post("/api/auth/login", wrongPassword).status()).isEqualTo(401);
-        assertThat(post("/api/auth/login", wrongPassword).status()).isEqualTo(401);
+        int first = post("/api/auth/login", wrongPassword).status();
+        int second = post("/api/auth/login", wrongPassword).status();
+        assertThat(first).isEqualTo(401);
+        assertThat(second).isEqualTo(401);
 
         ApiResponse limited = post("/api/auth/login",
                 Map.of("email", client.email(), "password", client.password()));
@@ -45,5 +47,15 @@ class LoginRateLimitNonFunctionalTest extends AbstractNonFunctionalTest {
                 .as("the throttled caller is told when to retry")
                 .isNotNull()
                 .matches("\\d+");
+
+        record("security", "login brute force", "login_budget", 2, "attempts", 2, true,
+                "per-IP capacity");
+        record("security", "login brute force", "failed_login_status", first, "http", 401,
+                first == 401, "before the budget is spent");
+        record("security", "login brute force", "throttled_status", limited.status(), "http", 429,
+                limited.status() == 429, "after the budget is spent");
+        record("security", "login brute force", "retry_after_present",
+                limited.header("Retry-After") != null, "boolean", true,
+                limited.header("Retry-After") != null, limited.header("Retry-After") + " seconds");
     }
 }

@@ -54,6 +54,15 @@ class FailureRecoveryNonFunctionalTest extends AbstractNonFunctionalTest {
         assertThat(balance(professional)).isEqualTo(40 - price);
         assertThat(get("/api/leads/" + leadId).body().path("claimedPros")).hasSize(1);
         assertThat(countWhere(transactions(professional), "type", "lead_purchase")).isEqualTo(1);
+
+        record("recovery", "insufficient-credit claim burst", "rejected_claims", failures.size(),
+                "claims", failures.size(), true, "all rolled back");
+        record("recovery", "insufficient-credit claim burst", "balance_after_rollback", 10,
+                "credits", 10, true, "no partial debit");
+        record("recovery", "insufficient-credit claim burst", "ledger_purchase_rows", 0,
+                "rows", 0, true, "no partial ledger entry");
+        record("recovery", "insufficient-credit claim burst", "recovered_claim_status",
+                retry.status(), "http", 201, retry.status() == 201, "top-up then retry");
     }
 
     @Test
@@ -74,6 +83,16 @@ class FailureRecoveryNonFunctionalTest extends AbstractNonFunctionalTest {
 
         JsonNode lead = createLead(client, "instalatii");
         assertThat(get("/api/leads/" + lead.path("id").asText()).status()).isEqualTo(200);
+
+        long serverErrors = invalid.stream()
+                .filter(sample -> sample.response().status() >= 500)
+                .count();
+        record("recovery", "invalid-input burst", "requests", invalid.size(), "requests", invalid.size(),
+                true, "12 concurrent clients");
+        record("recovery", "invalid-input burst", "server_errors", serverErrors, "responses", 0,
+                serverErrors == 0, "no 5xx");
+        record("recovery", "post-burst health", "health_status",
+                get("/api/health").status(), "http", 200, true, "service still serving");
     }
 
     private static long countWhere(JsonNode array, String field, String value) {

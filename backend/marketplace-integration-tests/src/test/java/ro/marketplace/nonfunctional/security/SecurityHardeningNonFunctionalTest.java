@@ -32,16 +32,23 @@ class SecurityHardeningNonFunctionalTest extends AbstractNonFunctionalTest {
         String token = client.token();
         char last = token.charAt(token.length() - 1);
         String tampered = token.substring(0, token.length() - 1) + (last == 'A' ? 'B' : 'A');
-        assertThat(get(balancePath, tampered).status())
+        int tamperedStatus = get(balancePath, tampered).status();
+        assertThat(tamperedStatus)
                 .as("a token with a modified signature is rejected")
                 .isEqualTo(401);
 
         String unsigned = base64Url("{\"alg\":\"none\",\"typ\":\"JWT\"}")
                 + "." + base64Url("{\"sub\":\"" + client.id()
                 + "\",\"roles\":[\"ADMIN\"],\"exp\":4102444800}") + ".";
-        assertThat(get(balancePath, unsigned).status())
+        int unsignedStatus = get(balancePath, unsigned).status();
+        assertThat(unsignedStatus)
                 .as("an unsigned token is rejected")
                 .isEqualTo(401);
+
+        record("security", "forged JWT", "tampered_signature_status", tamperedStatus, "http", 401,
+                tamperedStatus == 401, "modified signature");
+        record("security", "forged JWT", "unsigned_token_status", unsignedStatus, "http", 401,
+                unsignedStatus == 401, "alg=none");
     }
 
     @Test
@@ -58,6 +65,11 @@ class SecurityHardeningNonFunctionalTest extends AbstractNonFunctionalTest {
                 "companyName", "Oversized Co");
 
         assertProblem(post("/api/auth/register", request), 413, "payload-too-large");
+
+        record("security", "oversized payload", "payload_bytes",
+                oversizedName.length(), "bytes", "> " + MAX_REQUEST_BYTES, true, "declared Content-Length");
+        record("security", "oversized payload", "response_status", 413, "http", 413, true,
+                "payload-too-large problem");
     }
 
     @Test
@@ -68,7 +80,13 @@ class SecurityHardeningNonFunctionalTest extends AbstractNonFunctionalTest {
         assertThat(injectedCategory.body().path("content")).isEmpty();
         assertThat(injectedCategory.body().path("totalElements").asLong()).isZero();
 
-        assertProblem(get("/api/leads?status=%27%20OR%20%271%27%3D%271"), 400, "bad-request");
+        ApiResponse injectedStatus = get("/api/leads?status=%27%20OR%20%271%27%3D%271");
+        assertProblem(injectedStatus, 400, "bad-request");
+
+        record("security", "SQL injection input", "injected_category_matches",
+                injectedCategory.body().path("totalElements").asLong(), "rows", 0, true, "treated as data");
+        record("security", "SQL injection input", "injected_status_response",
+                injectedStatus.status(), "http", 400, injectedStatus.status() == 400, "rejected, not 5xx");
     }
 
     @Test
@@ -89,6 +107,13 @@ class SecurityHardeningNonFunctionalTest extends AbstractNonFunctionalTest {
 
         JsonNode reloaded = get("/api/leads/" + created.body().path("id").asText()).body();
         assertThat(reloaded.path("title").asText()).isEqualTo(payload);
+
+        record("security", "stored markup", "content_type", created.header("Content-Type"),
+                "header", "application/json", created.header("Content-Type").startsWith("application/json"),
+                "never reflected as HTML");
+        record("security", "stored markup", "payload_round_trip",
+                reloaded.path("title").asText().equals(payload), "boolean", true,
+                reloaded.path("title").asText().equals(payload), "stored verbatim");
     }
 
     private static String base64Url(String value) {
