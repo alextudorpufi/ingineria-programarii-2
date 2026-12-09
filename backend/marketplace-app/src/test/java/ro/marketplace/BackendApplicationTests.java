@@ -5,6 +5,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.jpa.mapping.JpaMetamodelMappingContext;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import ro.marketplace.infrastructure.persistence.repository.SpringDataLeadRepository;
 import ro.marketplace.domain.port.AuditLogRepository;
 import ro.marketplace.domain.port.CurrentActorProvider;
 import ro.marketplace.domain.port.CustomerRepository;
@@ -27,6 +29,12 @@ import ro.marketplace.infrastructure.persistence.repository.SpringDataCreditGran
                 "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration"
 })
 class BackendApplicationTests {
+
+    @MockitoBean
+    private PlatformTransactionManager transactionManager;
+
+    @MockitoBean
+    private SpringDataLeadRepository springDataLeadRepository;
 
     @MockitoBean
     private CustomerRepository customerRepository;

@@ -11,6 +11,9 @@ Feature architecture and delivery plans:
 
 - [Real-time chat](docs/chat-implementation-plan.md) — architecture diagrams, access rules, and implementation checks.
 - [Stripe credit purchases](docs/stripe-integration-plan.md) — proposed post-MVP scope, payment diagrams, and implementation checks.
+- [Lab 09 runtime verification](docs/lab09-mop.md) — integrated claim protocol and lead capacity monitors, tests, and presentation guide.
+
+**Presenting Lab 09 on behalf of a teammate?** Start with the [presenter handoff and speaking script](docs/lab09-mop.md#presenter-handoff-start-here). It gives the file order, explanations, exact demo commands, expected results, and troubleshooting. The remainder of that document contains the detailed specifications and professor Q&A.
 
 ### Stripe test-mode setup
 
